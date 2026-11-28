@@ -1,0 +1,12 @@
+.cache/
+.venv/
+__pycache__/
+*.pyc
+*.safetensors
+*.pt
+*.pth
+*.gguf
+*.zip
+.env
+.DS_Store
+submission/
