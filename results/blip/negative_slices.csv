@@ -1,0 +1,4 @@
+model,split,n,false_yes_count,false_yes,false_yes_low,false_yes_high
+blip_vqa_base,random,84,8,9.524,3.571,16.667
+blip_vqa_base,popular,83,12,14.458,7.229,21.687
+blip_vqa_base,adversarial,83,14,16.867,9.639,25.301

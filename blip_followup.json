@@ -1,0 +1,6 @@
+{
+  "models": {
+    "blip_vqa_base": ["Salesforce/blip-vqa-base", "787b3d35d57e49572baabd22884b3d5a05acf072"]
+  },
+  "reuse_visual_features": false
+}

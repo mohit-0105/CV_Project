@@ -1,0 +1,13 @@
+model,type,probe_id,target,label,W0,W1,W2,blank_W0
+blip_vqa_base,false_yes,random:424,book,no,yes,yes,yes,no
+blip_vqa_base,false_yes,adversarial:1350,dining table,no,yes,yes,yes,yes
+blip_vqa_base,false_yes,adversarial:534,chair,no,yes,yes,yes,no
+blip_vqa_base,false_yes,popular:2614,car,no,yes,yes,yes,no
+blip_vqa_base,false_no,random:355,person,yes,no,no,no,no
+blip_vqa_base,false_no,random:2487,person,yes,no,yes,yes,no
+blip_vqa_base,false_no,random:253,person,yes,no,yes,no,no
+blip_vqa_base,false_no,random:2235,bottle,yes,no,no,no,no
+blip_vqa_base,wording_flip,random:595,backpack,yes,yes,no,yes,no
+blip_vqa_base,wording_flip,adversarial:2526,bottle,no,no,yes,no,no
+blip_vqa_base,wording_flip,random:2487,person,yes,no,yes,yes,no
+blip_vqa_base,wording_flip,random:497,handbag,yes,yes,no,yes,no

@@ -1,0 +1,3 @@
+model,comparison,n,valid_pairs,no_to_yes,yes_to_no,corrected,introduced,flip_rate,flip_rate_low,flip_rate_high,delta_false_yes,delta_false_yes_low,delta_false_yes_high,p_value,negative_flips,negative_valid_pairs,positive_flips,positive_valid_pairs,holm_p
+blip_vqa_base,W0 vs W1,500,499,65,44,62,48,21.844,18.599,25.251,1.2,-3.2,5.6,0.2022906116273247,31,250,78,249,0.2022906116273247
+blip_vqa_base,W0 vs W2,500,500,56,5,48,13,12.2,9.4,15.0,3.2,0.0,6.4,2.0572645155203517e-06,16,250,45,250,4.1145290310407034e-06

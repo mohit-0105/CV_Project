@@ -1,0 +1,2 @@
+model,n,real_minus_blank_accuracy,real_minus_blank_accuracy_low,real_minus_blank_accuracy_high,real_minus_blank_recall,real_minus_blank_recall_low,real_minus_blank_recall_high,real_minus_blank_false_yes,real_minus_blank_false_yes_low,real_minus_blank_false_yes_high,real_minus_blank_yes_rate,real_minus_blank_yes_rate_low,real_minus_blank_yes_rate_high
+blip_vqa_base,500,29.2,25.0,33.6,51.6,45.2,58.0,-6.8,-13.2,-0.4,22.4,17.6,27.4

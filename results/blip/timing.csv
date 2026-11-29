@@ -1,0 +1,5 @@
+model,arm,responses,seconds
+blip_vqa_base,W0,500,259.573
+blip_vqa_base,W1,500,256.528
+blip_vqa_base,W2,500,278.951
+blip_vqa_base,blank_W0,500,283.731

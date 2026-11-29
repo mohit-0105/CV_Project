@@ -1,0 +1,4 @@
+model,arm,n,relabeled,original_yes_to_no,original_no_to_yes,original_f1,corrected_f1,original_false_yes,corrected_false_yes
+blip_vqa_base,W0,500,24,21,3,68.0,68.519,12.5,13.6
+blip_vqa_base,W1,500,24,21,3,72.766,73.009,13.362,14.8
+blip_vqa_base,W2,500,24,21,3,79.042,79.089,15.086,16.8
