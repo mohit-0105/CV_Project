@@ -11,6 +11,7 @@ def main():
     parser.add_argument("--pilot", action="store_true", help="Use the separate 12-probe smoke-test split")
     parser.add_argument("--replay", action="store_true", help="Rebuild tables from complete prediction logs without inference")
     parser.add_argument("--offline", action="store_true", help="Use downloaded images and checkpoint cache")
+    parser.add_argument("--blip", action="store_true", help="Run the exploratory BLIP-VQA family comparison")
     parser.add_argument("--out", type=Path)
     parser.add_argument("--device", choices=("auto", "cuda", "cpu"), default="auto")
     parser.add_argument("--batch-size", type=int, default=2)
@@ -18,9 +19,15 @@ def main():
     args = parser.parse_args()
     if args.batch_size < 1:
         parser.error("--batch-size must be positive")
-    out = args.out or Path(".cache/pilot" if args.pilot else "results")
+    default_out = Path(".cache/pilot" if args.pilot else "results")
+    if args.blip:
+        default_out /= "blip"
+    out = args.out or default_out
     out.mkdir(parents=True, exist_ok=True)
     config = json.loads(PROTOCOL_PATH.read_text(encoding="utf-8"))
+    if args.blip:
+        followup = PROTOCOL_PATH.with_name("blip_followup.json")
+        config.update(json.loads(followup.read_text(encoding="utf-8")))
     if args.model and args.model not in config["models"]:
         parser.error(f"Unknown checkpoint: {args.model}")
     probes, hashes, manifest = make_probes(config, args.pilot)
@@ -30,6 +37,8 @@ def main():
         protocol_sha256=digest(PROTOCOL_PATH), manifest_sha256=manifest, annotation_sha256=hashes,
         models=config["models"],
     )
+    if args.blip:
+        metadata["followup_sha256"] = digest(followup)
     if args.replay:
         recorded = json.loads((out / "run.json").read_text(encoding="utf-8"))
         if any(recorded.get(key) != value for key, value in metadata.items()):

@@ -7,12 +7,16 @@ import sys
 def load_checkpoint(model_id, revision, dtype, offline):
     from transformers import (
         AutoConfig, AutoModelForImageTextToText, GenerationConfig,
-        Idefics3ForConditionalGeneration, SmolVLMForConditionalGeneration,
+        BlipForQuestionAnswering, Idefics3ForConditionalGeneration, SmolVLMForConditionalGeneration,
     )
 
     options = dict(torch_dtype=dtype, attn_implementation="sdpa", local_files_only=offline, token=False)
+    is_blip = model_id == "Salesforce/blip-vqa-base"
+    if is_blip:
+        options["attn_implementation"] = "eager"
     if sys.platform != "win32":
-        return AutoModelForImageTextToText.from_pretrained(
+        cls = BlipForQuestionAnswering if is_blip else AutoModelForImageTextToText
+        return cls.from_pretrained(
             model_id, revision=revision, trust_remote_code=False, **options
         )
 
@@ -24,15 +28,26 @@ def load_checkpoint(model_id, revision, dtype, offline):
     filename = hf_hub_download(model_id, "model.safetensors", revision=revision,
                                local_files_only=offline, token=False)
     weights = read_weights(filename, dtype)
-    model_type = {"idefics3": Idefics3ForConditionalGeneration, "smolvlm": SmolVLMForConditionalGeneration}
+    if is_blip:
+        import torch
+        # The release saved these positions as persistent buffers. Transformers 4.53
+        # regenerates them on construction. Verify their values before omitting them.
+        positions = torch.arange(config.text_config.max_position_embeddings).unsqueeze(0)
+        for key in ("text_encoder.embeddings.position_ids", "text_decoder.bert.embeddings.position_ids"):
+            if not torch.equal(weights.pop(key), positions):
+                raise ValueError(f"Unexpected BLIP position buffer: {key}")
+        weights["text_decoder.cls.predictions.decoder.bias"] = weights["text_decoder.cls.predictions.bias"]
+    model_type = {"idefics3": Idefics3ForConditionalGeneration, "smolvlm": SmolVLMForConditionalGeneration,
+                  "blip": BlipForQuestionAnswering}
     model, info = model_type[config.model_type].from_pretrained(
         None, config=config, state_dict=weights, output_loading_info=True, **options
     )
     if any(info.get(key) for key in ("missing_keys", "unexpected_keys", "mismatched_keys", "error_msgs")):
         raise ValueError(f"Checkpoint did not load exactly: {info}")
-    model.generation_config = GenerationConfig.from_pretrained(
-        model_id, revision=revision, local_files_only=offline, token=False
-    )
+    if not is_blip:
+        model.generation_config = GenerationConfig.from_pretrained(
+            model_id, revision=revision, local_files_only=offline, token=False
+        )
     return model
 
 

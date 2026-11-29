@@ -126,6 +126,20 @@ def run(config, probes, metadata, out, device_name, batch_size, offline, model_n
         continuations = tokens[:, inputs["input_ids"].shape[1]:]
         return processor.batch_decode(continuations, skip_special_tokens=True)
 
+    def predict_blip(batch, model, processor):
+        questions, images = [], []
+        for probe, arm in batch:
+            rgb = image(probe["image"])
+            blank = arm == "blank_W0"
+            images.append(Image.new("RGB", rgb.size, (128, 128, 128)) if blank else rgb)
+            questions.append(format_prompt(config, "W0" if blank else arm, probe["target"]))
+        inputs = processor(images=images, text=questions, padding=True, return_tensors="pt").to(device, dtype)
+        if tuple(inputs["pixel_values"].shape[-2:]) != (384, 384):
+            raise ValueError("Unexpected image resolution for the pinned BLIP-VQA processor")
+        with torch.inference_mode():
+            tokens = model.generate(**inputs, do_sample=False, num_beams=1, max_new_tokens=config["max_new_tokens"])
+        return processor.batch_decode(tokens, skip_special_tokens=True)
+
     with log.open("a", encoding="utf-8", newline="\n") as stream:
         for name in model_names:
             model_id, revision = config["models"][name]
@@ -134,9 +148,11 @@ def run(config, probes, metadata, out, device_name, batch_size, offline, model_n
                 continue
             processor = AutoProcessor.from_pretrained(model_id, revision=revision, use_fast=False,
                                                       local_files_only=offline, token=False)
-            processor.tokenizer.padding_side = "left"
-            processor.image_processor.size = {"longest_edge": config["image_max_edge"]}
-            processor.image_processor.do_image_splitting = config["image_splitting"]
+            is_blip = name == "blip_vqa_base"
+            if not is_blip:
+                processor.tokenizer.padding_side = "left"
+                processor.image_processor.size = {"longest_edge": config["image_max_edge"]}
+                processor.image_processor.do_image_splitting = config["image_splitting"]
             model = load_checkpoint(model_id, revision, dtype, offline).to(device).eval()
             print(f"{name}: {len(pending)} pending responses", flush=True)
             feature_cache = {}
@@ -144,7 +160,8 @@ def run(config, probes, metadata, out, device_name, batch_size, offline, model_n
             for offset in range(0, len(pending), batch_size):
                 batch = pending[offset:offset + batch_size]
                 before = time.perf_counter()
-                answers = predict(batch, model, processor, feature_cache)
+                answers = (predict_blip(batch, model, processor) if is_blip
+                           else predict(batch, model, processor, feature_cache))
                 elapsed = (time.perf_counter() - before) / len(batch)
                 for (probe, arm), raw in zip(batch, answers, strict=True):
                     row = dict(model=name, probe_id=probe["probe_id"], arm=arm, raw=raw,

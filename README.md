@@ -1,6 +1,6 @@
 # P44 · Object Hallucination Audit of Multimodal LLMs
 
-This UCS532 project asks whether three open vision-language checkpoints give consistent yes/no answers when the wording changes and the image and target object stay fixed. It measures both false affirmations of absent objects and misses of present objects.
+This UCS532 project asks whether a model gives consistent yes/no answers when the wording changes and the photograph and target object stay fixed. The main study covers three SmolVLM checkpoints. An exploratory follow-up applies the same questions to BLIP-VQA-base.
 
 ## Dataset and checkpoints
 
@@ -10,13 +10,14 @@ The sampler joins [official POPE](https://github.com/RUCAIBox/POPE) and [RePOPE]
 
 All checkpoints receive a single image per probe with the longest edge capped at 512 pixels. Tiling is disabled and the runner checks the processor output size before generation.
 
-The runner isolates checkpoints in separate Python processes and reuses the frozen vision features for identical image inputs within each checkpoint. The Windows compatibility path reads the pinned [Safetensors format](https://github.com/huggingface/safetensors#format) in buffered chunks to avoid a failure in the memory-mapped checkpoint loader.
+The runner isolates the SmolVLM checkpoints in separate Python processes and reuses frozen vision features for identical inputs within each of those checkpoints. BLIP uses its native generation path. The Windows compatibility path reads the pinned [Safetensors format](https://github.com/huggingface/safetensors#format) in buffered chunks to avoid a failure in the memory-mapped checkpoint loader.
 
 | Name in tables | Open checkpoint |
 |---|---|
 | smol256 | [SmolVLM-256M-Instruct](https://huggingface.co/HuggingFaceTB/SmolVLM-256M-Instruct) |
 | smol500 | [SmolVLM-500M-Instruct](https://huggingface.co/HuggingFaceTB/SmolVLM-500M-Instruct) |
 | smol2video | [SmolVLM2-500M-Video-Instruct](https://huggingface.co/HuggingFaceTB/SmolVLM2-500M-Video-Instruct), used with still images |
+| blip_vqa_base (exploratory) | [Salesforce BLIP-VQA-base](https://huggingface.co/Salesforce/blip-vqa-base) |
 
 ## Reproduce
 
@@ -57,6 +58,22 @@ The recorded run used **NVIDIA GeForce GTX 1650**, torch.float16, PyTorch 2.7.1+
 | smol2video | W2 | 95.20% | 55.60% | 70.20% | 2.80% | 44.40% | 0.00% |
 
 The [prediction log](results/predictions.jsonl) contains the exact response text and parsed answer. [Run metadata](results/run.json) records the fixed seeds, revisions, hardware and input hashes. [Main metrics and intervals](results/main.csv), [paired wording transitions](results/wording.csv), [gray-image ablation](results/ablation_effects.csv), [negative strata](results/negative_slices.csv), [annotation rescoring](results/label_rescoring.csv), and [gallery case IDs](results/gallery_cases.csv) are generated from the same complete log. To render the visual gallery using locally cached COCO images, run `python -m audit.gallery`.
+
+## Exploratory BLIP follow-up
+
+After peer review we evaluated Salesforce's BLIP-VQA-base, a generative visual question answering model from a second family. It receives the same 500 probes, three wording templates, single-word instruction and W0 gray control. It uses the checkpoint's native 384 × 384 processor and plain question input. Differences between families combine architecture, preprocessing and training history. The October hypotheses and their six wording comparisons belong to the original study. [BLIP paper](https://proceedings.mlr.press/v162/li22n.html) · [Checkpoint and model card](https://huggingface.co/Salesforce/blip-vqa-base)
+
+The default `bash run_all.sh` rebuilds both studies. For fresh BLIP inference alone, run `bash run_all.sh --blip --out .cache/blip-fresh`. The separate output directory contains the 2,000 raw responses, run metadata, image digest, metrics and paired comparisons. [BLIP results](results/blip/main.md) · [BLIP wording transitions](results/blip/wording.csv) · [BLIP timing](results/blip/timing.csv)
+
+BLIP's F1 was **68.52%** under W0, **73.01%** under W1 and **79.09%** under W2. From W0 to W2 it switched 56 answers from no to yes and five from yes to no. Recall rose from 59.20% to 76.40%, while false affirmations rose from 13.60% to 16.80%. All three primary checkpoints moved toward fewer affirmative answers on that contrast. One BLIP W1 answer was invalid and is retained in the log. BLIP inference batches took 17.98 minutes on the same GTX 1650. [Follow-up counts and intervals](results/blip/main.csv)
+
+## Verify a reported claim
+
+Run `python -m unittest discover -s tests -v` from the repository root with the replay dependencies installed. The tests check a hand-scored example with an invalid answer, undefined precision, sample balance, pilot separation, complete prediction keys, and agreement between the logs and saved tables for both studies. The Linux workflow also regenerates and compares the tables.
+
+For the original video-capable checkpoint, W0 to W2 changed 186 of 500 answers from yes to no. This fixed 91 false affirmations and introduced 95 misses. Accuracy moved from 77.20% to 76.40%. These measurements concern prompted object presence on this COCO subset. [Wording counts](results/wording.csv) · [Accuracy and confusion counts](results/main.csv)
+
+Run `python -m audit.case_details --download` to fetch just the two COCO photographs and regenerate the enlarged regions for the produce display and backpack. With the photos cached, omit `--download` for offline use. The boxes identify regions for human inspection. Model predictions use the full photographs.
 
 ## Implementation and credits
 
